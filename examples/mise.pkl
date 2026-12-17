@@ -1,0 +1,30 @@
+// The `mise` builtin with editor support for `hk lsp`.
+//
+// The builtin only runs `mise fmt --check`, which names a file but no line
+// and gives hk nothing to format with. This version reports the first line of
+// each changed hunk and formats through `mise fmt --stdin`.
+import "hk:/Builtins.pkl"
+import "hk:/Config.pkl"
+
+step: Config.Step = (Builtins.mise) {
+  check_diff = "hk util format-diff {{files}} -- mise fmt --stdin"
+  diagnostic_format = "gcc"
+  check = new Config.CommandSpec {
+    effect = "read"
+    command = #"""
+      status=0
+      for f in {{files}}; do
+        out=$(mise fmt --stdin < "$f" | diff -U0 "$f" - | awk -v f="$f" '
+          /^@@/ {
+            split($2, a, ",")
+            line = substr(a[1], 2)
+            if (a[2] == "0") line++
+            print f ":" line ":1: warning: not formatted, run mise fmt"
+          }
+        ')
+        if [ -n "$out" ]; then echo "$out"; status=1; fi
+      done
+      exit $status
+      """#
+  }
+}
