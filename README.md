@@ -1,16 +1,18 @@
 # zed-hk
 
-[Zed](https://zed.dev) extension that runs the [hk](https://hk.jdx.dev) language server (`hk lsp`).
+[Zed](https://zed.dev) support for [hk](https://hk.jdx.dev), the git hook and
+linter manager:
 
-The server reports the findings of your `check` hook steps as diagnostics and
-offers formatting from steps' `check_diff` patches, so the editor agrees with
-the commit hook and CI. See <https://hk.jdx.dev/editors.html> for details and
-limitations (the server is experimental and checks saved files only).
+- **Editor checks and formatting.** Runs `hk lsp`, so diagnostics and
+  formatting come from the same steps as your commit hook and CI.
+- **Editing `hk.pkl`.** A Pkl language (syntax highlighting) plus a Pkl language
+  server that understands `amends "hk:/Config.pkl"` and
+  `import "hk:/Builtins.pkl"`: type errors, hover docs, completion and
+  go-to-definition for hk's config and builtins.
 
-The extension also ships its own Pkl language (tree-sitter grammar and queries,
-derived from [pkl-zed](https://github.com/Moshyfawn/pkl-zed)), so it works
-standalone. If you also install another extension that defines a `Pkl`
-language, the two will conflict; keep only one.
+Status: personal extension, installed as a dev extension. It is not published
+to the Zed registry. It bundles a Node proxy and its own Pkl language, which
+Zed's publishing prerequisites would likely not accept as is.
 
 ## Two language servers
 
@@ -93,8 +95,11 @@ answers the server's configuration requests by exact key. The defaults are
 
 Setting `binary.path` replaces the whole default `java -jar pkl-lsp.jar` command.
 
-Format on save needs a saved buffer (an hk limitation); use the
-`Format Document` action or the `source.fixAll.hk` code action.
+`hk lsp` refuses to format a buffer that differs from the file on disk, and
+Zed formats before it writes the file, so format on save is not expected to
+work. Save, then run `Format Document` (or the `source.fixAll.hk` code action),
+then save again. `hk lsp` is experimental; see
+<https://hk.jdx.dev/editors.html> for its limitations.
 
 ## Making a builtin work well in the editor
 
@@ -131,3 +136,12 @@ not define, and project definitions win on a name collision.
 ## Development
 
 Install via `zed: install dev extension` and select this directory.
+
+Tasks (via [mise](https://mise.jdx.dev); `mise install` sets up Rust with the
+`wasm32-wasip2` target, hk, pkl and Node):
+
+```sh
+mise run build   # compile the extension to WebAssembly
+mise run lint    # rustfmt, clippy and a syntax check of proxy/*.js
+mise run ci      # lint + build
+```
